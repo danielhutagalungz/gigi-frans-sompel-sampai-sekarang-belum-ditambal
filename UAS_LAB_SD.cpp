@@ -220,6 +220,116 @@ public:
     }
 };
 
+// fitur 4 Manajemen Daftar Pengiriman & Riwayat Transaksi
+
+class HashTransaksi {
+private:
+    vector<list<Transaksi>> table;
+
+    int hashFunction(int key) {
+        return key % TABLE_SIZE;
+    }
+
+public:
+    HashTransaksi() {
+        table.resize(TABLE_SIZE);
+    }
+
+    void insert(Transaksi t) {
+        int index = hashFunction(t.id);
+
+        table[index].push_back(t);
+    }
+
+    bool search(int key, Transaksi &hasil) {
+        int index = hashFunction(key);
+
+        for (Transaksi t : table[index]) {
+            if (t.id == key) {
+                hasil = t;
+                return true;
+            }
+        }
+
+        return false;
+    }
+};
+
+// fitur 5 GRAPH : jaringan cabang / kota (titik 0 sampai 9), dipakai oleh
+
+class Graph {
+private:
+    int V;
+    vector<vector<int>> adjMatrix;
+    vector<Edge> edges;
+
+    void dfsUntil(int currentVertex, vector<bool>& visited) {
+        visited[currentVertex] = true;
+        cout << currentVertex;
+
+        for (int i = 0; i < V; i++) {
+            if (adjMatrix[currentVertex][i] != 0 && !visited[i]) {
+                cout << " -> ";
+                dfsUntil(i, visited);
+            }
+        }
+    }
+
+public:
+    Graph(int jumlahVertex) {
+        V = jumlahVertex;
+        adjMatrix.resize(V, vector<int>(V, 0));
+    }
+
+    void addEdge(int u, int v, int weight) {
+        adjMatrix[u][v] = weight;
+        adjMatrix[v][u] = weight;
+        edges.push_back({u, v, weight});
+    }
+
+    // ---------- FITUR 5 (WAJIB) : Simulasi Penelusuran Jaringan Cabang ----------
+    // Materi : Traversal Graf (BFS & DFS)
+    // menampilkan urutan kunjungan ke seluruh cabang / kota yang terhubung
+    // mulai dari Gudang Pusat (titik 0)
+    // BFS : penelusuran berdasarkan jangkauan terdekat (pakai queue)
+    void bfs(int startVertex) {
+        vector<bool> visited(V, false);
+        queue<int> titikVisit;
+
+        visited[startVertex] = true;
+        titikVisit.push(startVertex);
+
+        bool pertama = true;
+
+        while (!titikVisit.empty()) {
+            int currentVertex = titikVisit.front();
+            titikVisit.pop();
+
+            if (!pertama) {
+                cout << " -> ";
+            }
+            cout << currentVertex;
+            pertama = false;
+
+            for (int i = 0; i < V; i++) {
+                if (adjMatrix[currentVertex][i] != 0 && !visited[i]) {
+                    visited[i] = true;
+                    titikVisit.push(i);
+                }
+            }
+        }
+        cout << endl;
+    }
+
+    // ---------- FITUR 5 (lanjutan) : Traversal Graf (DFS) ----------
+    // DFS : penelusuran jalur mendalam (pakai rekursi, lihat dfsUntil)
+    void dfs(int startVertex) {
+        vector<bool> visited(V, false);
+        dfsUntil(startVertex, visited);
+        cout << endl;
+    }
+};
+
 // =====================================================================
 // FITUR 3 (WAJIB) : Pencarian Paket Berdasarkan Nama Barang / Kategori
 // Materi : Searching
@@ -403,6 +513,184 @@ void menuCariNama(Paket daftar[], int n) {
         cout << "Pilihan tidak valid !" << endl;
     }
 }
+}
+
+// lanjutan fitur 4 
+
+void tampilManifest(HashTable &ht, int manifest[], int jumlahManifest) {
+    if (jumlahManifest == 0) {
+        cout << "Muatan kurir masih kosong." << endl;
+        return;
+    }
+
+    int total = 0;
+    Paket p;
+    int bucket;
+
+    cetakHeader();
+    for (int i = 0; i < jumlahManifest; i++) {
+        ht.search(manifest[i], p, bucket);
+        cetakPaket(p);
+        total += p.biaya;
+    }
+
+    cout << "\nTotal biaya dasar : " << formatRupiah(total) << endl;
+}
+
+// proses pengiriman : hitung ongkir (FITUR 6) lalu simpan transaksi ke hash
+void prosesPengiriman(HashTable &ht, HashTransaksi &hashTrx, Graph &graph,
+                      int manifest[], int &jumlahManifest, int &idTransaksi) {
+    if (jumlahManifest == 0) {
+        cout << "Muatan kosong, tidak ada yang diproses." << endl;
+        return;
+    }
+
+    tampilManifest(ht, manifest, jumlahManifest);
+
+    int tujuan = inputAngka("\nKota tujuan (1-9) : ");
+
+    if (tujuan < 1 || tujuan >= JUMLAH_KOTA) {
+        cout << "Tujuan tidak valid !" << endl;
+        return;
+    }
+
+    vector<int> distance, parent;
+    graph.dijkstra(0, distance, parent);
+
+    Transaksi trx;
+    Paket p;
+    int bucket;
+
+    idTransaksi++;
+    trx.id = idTransaksi;
+    trx.jumlah = jumlahManifest;
+    trx.tujuan = tujuan;
+    trx.jarak = distance[tujuan];
+    trx.biayaPaket = 0;
+
+    for (int i = 0; i < jumlahManifest; i++) {
+        ht.search(manifest[i], p, bucket);
+        trx.muatan[i] = p;
+        trx.biayaPaket += p.biaya;
+    }
+
+    trx.ongkir = trx.jarak * TARIF;
+    trx.total = trx.biayaPaket + trx.ongkir;
+
+    hashTrx.insert(trx);
+    jumlahManifest = 0;
+
+    cout << "\nPengiriman berhasil diproses !" << endl;
+    cout << "ID Transaksi : " << trx.id << endl;
+    cout << "Rute         : ";
+    graph.printRute(parent, tujuan);
+    cout << " (" << trx.jarak << " km)" << endl;
+    cout << "Total biaya  : " << formatRupiah(trx.total) << endl;
+}
+
+// lihat detail riwayat pengiriman berdasarkan ID Transaksi
+void lihatRiwayat(HashTransaksi &hashTrx) {
+    int id = inputAngka("Masukkan ID Transaksi : ");
+    Transaksi trx;
+
+    if (!hashTrx.search(id, trx)) {
+        cout << "Transaksi tidak ditemukan !" << endl;
+        return;
+    }
+
+    cout << "\nID Transaksi : " << trx.id << endl;
+    cout << "Tujuan       : Kota " << trx.tujuan << " (" << trx.jarak << " km)" << endl;
+    cout << endl;
+
+    cetakHeader();
+    for (int i = 0; i < trx.jumlah; i++) {
+        cetakPaket(trx.muatan[i]);
+    }
+
+    cout << "\nBiaya paket  : " << formatRupiah(trx.biayaPaket) << endl;
+    cout << "Ongkos kirim : " << formatRupiah(trx.ongkir) << endl;
+    cout << "Total        : " << formatRupiah(trx.total) << endl;
+}
+
+// menu fitur 4 : tambah / hapus paket muatan, proses pengiriman, riwayat
+void menuManifest(HashTable &ht, HashTransaksi &hashTrx, Graph &graph,
+                  int manifest[], int &jumlahManifest, int &idTransaksi) {
+    int pilihan;
+
+    do {
+        system("cls");
+        cout << "=== Manajemen Pengiriman & Riwayat ===" << endl;
+        cout << "1. Tambah paket ke muatan" << endl;
+        cout << "2. Hapus paket dari muatan" << endl;
+        cout << "3. Lihat muatan kurir" << endl;
+        cout << "4. Proses pengiriman" << endl;
+        cout << "5. Lihat riwayat berdasarkan ID Transaksi" << endl;
+        cout << "0. Kembali" << endl;
+
+        pilihan = inputAngka("Pilih : ");
+        cout << endl;
+
+        if (pilihan == 1) {
+            int id = inputAngka("ID Paket : ");
+            Paket p;
+            int bucket;
+
+            if (!ht.search(id, p, bucket)) {
+                cout << "Paket tidak ditemukan !" << endl;
+            } else if (jumlahManifest >= MAX) {
+                cout << "Muatan sudah penuh !" << endl;
+            } else {
+                bool sudahAda = false;
+
+                for (int i = 0; i < jumlahManifest; i++) {
+                    if (manifest[i] == id) {
+                        sudahAda = true;
+                    }
+                }
+
+                if (sudahAda) {
+                    cout << "Paket sudah ada di muatan !" << endl;
+                } else {
+                    manifest[jumlahManifest] = id;
+                    jumlahManifest++;
+                    cout << "Paket " << id << " ditambahkan ke muatan." << endl;
+                }
+            }
+        } else if (pilihan == 2) {
+            int id = inputAngka("ID Paket : ");
+            int posisi = -1;
+
+            for (int i = 0; i < jumlahManifest; i++) {
+                if (manifest[i] == id) {
+                    posisi = i;
+                }
+            }
+
+            if (posisi == -1) {
+                cout << "Paket tidak ada di muatan !" << endl;
+            } else {
+                // geser data ke kiri
+                for (int i = posisi; i < jumlahManifest - 1; i++) {
+                    manifest[i] = manifest[i + 1];
+                }
+                jumlahManifest--;
+                cout << "Paket " << id << " dihapus dari muatan." << endl;
+            }
+        } else if (pilihan == 3) {
+            tampilManifest(ht, manifest, jumlahManifest);
+        } else if (pilihan == 4) {
+            prosesPengiriman(ht, hashTrx, graph, manifest, jumlahManifest, idTransaksi);
+        } else if (pilihan == 5) {
+            lihatRiwayat(hashTrx);
+        } else if (pilihan != 0) {
+            cout << "Pilihan tidak valid !" << endl;
+        }
+
+        if (pilihan != 0) {
+            cout << endl;
+            system("pause");
+        }
+    } while (pilihan != 0);
 }
 
 

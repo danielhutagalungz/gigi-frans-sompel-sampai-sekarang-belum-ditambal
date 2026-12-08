@@ -30,7 +30,7 @@ Program memakai system("cls") dan system("pause"), sehingga hanya berjalan sempu
 Terdapat 3 struct utama: Paket, Transaksi, dan Edge.  
   
 
-*Ringkasan*  
+**Ringkasan**  
 Program ini adalah aplikasi simulasi logistik yang menggabungkan Sorting, Searching, Hash Table, Array, Graph Traversal (BFS/DFS), Shortest Path (Dijkstra), dan Minimum Spanning Tree (Kruskal) dalam satu menu interaktif. Hasilnya adalah sistem yang bisa mengurutkan dan mencari paket, memproses pengiriman beserta ongkosnya, dan merencanakan jaringan distribusi antar cabang.
 
 

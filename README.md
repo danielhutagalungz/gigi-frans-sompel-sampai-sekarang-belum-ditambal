@@ -7,3 +7,6 @@ Anggota kelompok :
 - Frans Eikel Martogi Simanullang (251401134)
 
   FastTrack Logistics adalah program berbasis console (C++) untuk mensimulasikan sistem manajemen pengiriman barang pada perusahaan ekspedisi. Program ini mengelola data paket, menghitung rute dan ongkos kirim antar kota, serta menyimpan riwayat transaksi. Selain berfungsi sebagai aplikasi logistik sederhana, program ini juga menerapkan berbagai materi Struktur Data dalam satu sistem terpadu.
+
+
+Link Vidio: 

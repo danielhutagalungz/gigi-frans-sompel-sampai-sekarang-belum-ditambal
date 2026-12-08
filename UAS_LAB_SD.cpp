@@ -60,6 +60,124 @@ string formatRupiah(int nilai) {
 
     return "Rp " + hasil;
 }
+
+string keHurufKecil(string teks) {
+    for (int i = 0; i < (int)teks.length(); i++) {
+        teks[i] = tolower(teks[i]);
+    }
+    return teks;
+}
+
+int inputAngka(string pesan) {
+    int angka;
+
+    cout << pesan;
+    while (!(cin >> angka)) {
+        cin.clear();
+        cin.ignore(1000, '\n');
+        cout << "Input harus berupa angka !" << endl;
+        cout << pesan;
+    }
+    cin.ignore(1000, '\n');
+
+    return angka;
+}
+
+void cetakHeader() {
+    cout << "ID    Nama Barang                  Kategori    Biaya Dasar" << endl;
+    cout << "------------------------------------------------------------" << endl;
+}
+
+void cetakPaket(Paket p) {
+    string nama = p.nama;
+    string kategori = p.kategori;
+
+    // rapikan kolom agar sejajar
+    while (nama.length() < 29) {
+        nama += " ";
+    }
+    while (kategori.length() < 12) {
+        kategori += " ";
+    }
+
+    cout << p.id << "   " << nama << kategori << formatRupiah(p.biaya) << endl;
+}
+
+// =====================================================================
+// FITUR 1 (WAJIB) : Urutkan Daftar Paket Berdasarkan Kategori dan Berat/Biaya
+// Materi : Sorting
+// - pengguna dapat mengurutkan paket berdasarkan kategori (Elektronik,
+//   Dokumen, Pakaian, Makanan)
+// - pengguna dapat mengurutkan paket berdasarkan biaya pengiriman dari
+//   termurah ke termahal (atau sebaliknya)
+// algoritma yang dipakai : Merge Sort
+// =====================================================================
+
+// mode 1 : kategori A-Z lalu biaya termurah
+// mode 2 : biaya termurah ke termahal
+// mode 3 : biaya termahal ke termurah
+bool harusSebelum(Paket a, Paket b, int mode) {
+    if (mode == 1) {
+        if (a.kategori != b.kategori) {
+            return a.kategori < b.kategori;
+        }
+        return a.biaya <= b.biaya;
+    } else if (mode == 2) {
+        return a.biaya <= b.biaya;
+    } else {
+        return a.biaya >= b.biaya;
+    }
+}
+
+// fungsi untuk menggabungkan kelompok array
+void merge(Paket data[], int left, int mid, int right, int mode) {
+    vector<Paket> temp;
+    int i = left;
+    int j = mid + 1;
+
+    // membandingkan data dari kedua kelompok
+    while (i <= mid && j <= right) {
+        if (harusSebelum(data[i], data[j], mode)) {
+            temp.push_back(data[i]);
+            i++;
+        } else {
+            temp.push_back(data[j]);
+            j++;
+        }
+    }
+
+    // memasukkan sisa data di kiri
+    while (i <= mid) {
+        temp.push_back(data[i]);
+        i++;
+    }
+
+    // memasukkan sisa data di kanan
+    while (j <= right) {
+        temp.push_back(data[j]);
+        j++;
+    }
+
+    // menyalin ke array semula
+    for (int k = 0; k < (int)temp.size(); k++) {
+        data[left + k] = temp[k];
+    }
+}
+
+// fungsi untuk memecah kelompok array
+void mergeSort(Paket data[], int left, int right, int mode) {
+    if (left >= right) {
+        return;
+    }
+
+    int mid = left + (right - left) / 2;
+
+    mergeSort(data, left, mid, mode);
+    mergeSort(data, mid + 1, right, mode);
+
+    merge(data, left, mid, right, mode);
+}
+
 // =====================================================================
 // FITUR 3 (WAJIB) : Pencarian Paket Berdasarkan Nama Barang / Kategori
 // Materi : Searching
@@ -105,6 +223,33 @@ int batasAtas(Paket data[], int n, int target) {
     return low;
 }
 
+void menuSorting(Paket daftar[], int n) {
+    Paket urut[MAX];
+
+    cout << "=== Urutkan Daftar Paket ===" << endl;
+    cout << "1. Kategori (A-Z), lalu biaya termurah" << endl;
+    cout << "2. Biaya termurah ke termahal" << endl;
+    cout << "3. Biaya termahal ke termurah" << endl;
+
+    int pilihan = inputAngka("Pilih : ");
+
+    if (pilihan < 1 || pilihan > 3) {
+        cout << "Pilihan tidak valid !" << endl;
+        return;
+    }
+
+    for (int i = 0; i < n; i++) {
+        urut[i] = daftar[i];
+    }
+
+    mergeSort(urut, 0, n - 1, pilihan);
+
+    cout << endl;
+    cetakHeader();
+    for (int i = 0; i < n; i++) {
+        cetakPaket(urut[i]);
+    }
+}
 
 
 int main() {

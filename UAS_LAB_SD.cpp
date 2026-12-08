@@ -179,6 +179,48 @@ void mergeSort(Paket data[], int left, int right, int mode) {
 }
 
 // =====================================================================
+// FITUR 2 (WAJIB) : Pencarian Paket Berdasarkan ID / Nomor Resi
+// Materi : Hash
+// - seluruh data paket disimpan menggunakan Hash Table dengan key = ID Paket
+// - pengguna dapat mencari detail paket dengan cepat hanya dengan memasukkan
+//   ID Paket
+// metode hash : chaining (key % TABLE_SIZE)
+// =====================================================================
+
+class HashTable {
+private:
+    vector<list<Paket>> table;
+
+    int hashFunction(int key) {
+        return key % TABLE_SIZE;
+    }
+
+public:
+    HashTable() {
+        table.resize(TABLE_SIZE);
+    }
+
+    void insert(Paket p) {
+        int index = hashFunction(p.id);
+
+        table[index].push_back(p);
+    }
+
+    bool search(int key, Paket &hasil, int &bucket) {
+        bucket = hashFunction(key);
+
+        for (Paket p : table[bucket]) {
+            if (p.id == key) {
+                hasil = p;
+                return true;
+            }
+        }
+
+        return false;
+    }
+};
+
+// =====================================================================
 // FITUR 3 (WAJIB) : Pencarian Paket Berdasarkan Nama Barang / Kategori
 // Materi : Searching
 // - pengguna dapat mencari paket berdasarkan nama barang / kategori

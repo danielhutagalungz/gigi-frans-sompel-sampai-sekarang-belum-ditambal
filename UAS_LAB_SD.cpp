@@ -104,6 +104,270 @@ void cetakPaket(Paket p) {
 }
 
 // =====================================================================
+// FITUR 2 (WAJIB) : Pencarian Paket Berdasarkan ID / Nomor Resi
+// Materi : Hash
+// - seluruh data paket disimpan menggunakan Hash Table dengan key = ID Paket
+// - pengguna dapat mencari detail paket dengan cepat hanya dengan memasukkan
+//   ID Paket
+// metode hash : chaining (key % TABLE_SIZE)
+// =====================================================================
+
+class HashTable {
+private:
+    vector<list<Paket>> table;
+
+    int hashFunction(int key) {
+        return key % TABLE_SIZE;
+    }
+
+public:
+    HashTable() {
+        table.resize(TABLE_SIZE);
+    }
+
+    void insert(Paket p) {
+        int index = hashFunction(p.id);
+
+        table[index].push_back(p);
+    }
+
+    bool search(int key, Paket &hasil, int &bucket) {
+        bucket = hashFunction(key);
+
+        for (Paket p : table[bucket]) {
+            if (p.id == key) {
+                hasil = p;
+                return true;
+            }
+        }
+
+        return false;
+    }
+};
+
+// =====================================================================
+// FITUR 4 (WAJIB, bagian Hash) : Manajemen Daftar Pengiriman & Riwayat Transaksi
+// Materi : Array & Hash
+// transaksi pengiriman disimpan di hash table dengan key = ID Transaksi,
+// sehingga detail riwayat dapat dicari berdasarkan ID Transaksi
+// =====================================================================
+class HashTransaksi {
+private:
+    vector<list<Transaksi>> table;
+
+    int hashFunction(int key) {
+        return key % TABLE_SIZE;
+    }
+
+public:
+    HashTransaksi() {
+        table.resize(TABLE_SIZE);
+    }
+
+    void insert(Transaksi t) {
+        int index = hashFunction(t.id);
+
+        table[index].push_back(t);
+    }
+
+    bool search(int key, Transaksi &hasil) {
+        int index = hashFunction(key);
+
+        for (Transaksi t : table[index]) {
+            if (t.id == key) {
+                hasil = t;
+                return true;
+            }
+        }
+
+        return false;
+    }
+};
+
+// =====================================================================
+// GRAPH : jaringan cabang / kota (titik 0 sampai 9), dipakai oleh
+// FITUR 5 (BFS & DFS), FITUR 6 (Dijkstra), dan FITUR 7 (Kruskal / MST)
+// =====================================================================
+
+class Graph {
+private:
+    int V;
+    vector<vector<int>> adjMatrix;
+    vector<Edge> edges;
+
+    void dfsUntil(int currentVertex, vector<bool>& visited) {
+        visited[currentVertex] = true;
+        cout << currentVertex;
+
+        for (int i = 0; i < V; i++) {
+            if (adjMatrix[currentVertex][i] != 0 && !visited[i]) {
+                cout << " -> ";
+                dfsUntil(i, visited);
+            }
+        }
+    }
+
+public:
+    Graph(int jumlahVertex) {
+        V = jumlahVertex;
+        adjMatrix.resize(V, vector<int>(V, 0));
+    }
+
+    void addEdge(int u, int v, int weight) {
+        adjMatrix[u][v] = weight;
+        adjMatrix[v][u] = weight;
+        edges.push_back({u, v, weight});
+    }
+
+    // ---------- FITUR 5 (WAJIB) : Simulasi Penelusuran Jaringan Cabang ----------
+    // Materi : Traversal Graf (BFS & DFS)
+    // menampilkan urutan kunjungan ke seluruh cabang / kota yang terhubung
+    // mulai dari Gudang Pusat (titik 0)
+    // BFS : penelusuran berdasarkan jangkauan terdekat (pakai queue)
+    void bfs(int startVertex) {
+        vector<bool> visited(V, false);
+        queue<int> titikVisit;
+
+        visited[startVertex] = true;
+        titikVisit.push(startVertex);
+
+        bool pertama = true;
+
+        while (!titikVisit.empty()) {
+            int currentVertex = titikVisit.front();
+            titikVisit.pop();
+
+            if (!pertama) {
+                cout << " -> ";
+            }
+            cout << currentVertex;
+            pertama = false;
+
+            for (int i = 0; i < V; i++) {
+                if (adjMatrix[currentVertex][i] != 0 && !visited[i]) {
+                    visited[i] = true;
+                    titikVisit.push(i);
+                }
+            }
+        }
+        cout << endl;
+    }
+
+    // ---------- FITUR 5 (lanjutan) : Traversal Graf (DFS) ----------
+    // DFS : penelusuran jalur mendalam (pakai rekursi, lihat dfsUntil)
+    void dfs(int startVertex) {
+        vector<bool> visited(V, false);
+        dfsUntil(startVertex, visited);
+        cout << endl;
+    }
+
+    // ---------- FITUR 6 (WAJIB) : Hitung Rute Terpendek & Ongkos Kirim ----------
+    // Materi : Shortest Path (Dijkstra)
+    // menghitung rute terpendek dari Gudang Pusat (titik 0) ke kota tujuan
+    // jarak antar kota dalam km, tarif Rp 4.000/km (TARIF)
+    void dijkstra(int source, vector<int>& distance, vector<int>& parent) {
+        vector<bool> visited(V, false);
+        distance.assign(V, INT_MAX);
+        parent.assign(V, -1);
+        distance[source] = 0;
+
+        for (int i = 0; i < V; i++) {
+            int u = -1;
+
+            // cari titik belum dikunjungi dengan jarak terkecil
+            for (int j = 0; j < V; j++) {
+                if (!visited[j] &&
+                    (u == -1 || distance[j] < distance[u])) {
+                    u = j;
+                }
+            }
+
+            if (u == -1 || distance[u] == INT_MAX)
+                break;
+
+            visited[u] = true;
+
+            for (int v = 0; v < V; v++) {
+                if (adjMatrix[u][v] != 0 && !visited[v]) {
+                    int newDistance = distance[u] + adjMatrix[u][v];
+
+                    if (newDistance < distance[v]) {
+                        distance[v] = newDistance;
+                        parent[v] = u;
+                    }
+                }
+            }
+        }
+    }
+
+    void printRute(vector<int>& parent, int tujuan) {
+        if (parent[tujuan] == -1) {
+            cout << tujuan;
+        } else {
+            printRute(parent, parent[tujuan]);
+            cout << " -> " << tujuan;
+        }
+    }
+
+    // ---------- FITUR 7 (WAJIB) : Perencanaan Jalur Distribusi Utama ----------
+    // Materi : Minimum Spanning Tree (Kruskal)
+    // menentukan jalur koneksi minimum yang menghubungkan seluruh kota
+    // (titik 0 sampai 9) dengan total jarak dan biaya operasional seminimal
+    // mungkin
+    void kruskal() {
+        vector<Edge> urut = edges;
+
+        sort(urut.begin(), urut.end(),
+             [](Edge a, Edge b) {
+                 return a.weight < b.weight;
+             });
+
+        vector<int> parent(V);
+
+        for (int i = 0; i < V; i++) {
+            parent[i] = i;
+        }
+
+        int totalWeight = 0;
+        int edgeCount = 0;
+
+        cout << "Jalur pada MST:" << endl;
+
+        for (Edge e : urut) {
+            int u = e.src;
+            int v = e.dest;
+
+            while (parent[u] != u)
+                u = parent[u];
+
+            while (parent[v] != v)
+                v = parent[v];
+
+            if (u != v) {
+                cout << e.src << " - " << e.dest
+                     << " : " << e.weight << " km" << endl;
+
+                totalWeight += e.weight;
+                parent[u] = v;
+                edgeCount++;
+
+                if (edgeCount == V - 1)
+                    break;
+            }
+        }
+
+        if (edgeCount == V - 1) {
+            cout << "\nTotal jarak MST : " << totalWeight << " km" << endl;
+            cout << "Total biaya operasional : " << totalWeight << " km x "
+                 << formatRupiah(TARIF) << " = "
+                 << formatRupiah(totalWeight * TARIF) << endl;
+        } else {
+            cout << "Graf tidak terhubung!" << endl;
+        }
+    }
+};
+
+// =====================================================================
 // FITUR 1 (WAJIB) : Urutkan Daftar Paket Berdasarkan Kategori dan Berat/Biaya
 // Materi : Sorting
 // - pengguna dapat mengurutkan paket berdasarkan kategori (Elektronik,
@@ -179,158 +443,6 @@ void mergeSort(Paket data[], int left, int right, int mode) {
 }
 
 // =====================================================================
-// FITUR 2 (WAJIB) : Pencarian Paket Berdasarkan ID / Nomor Resi
-// Materi : Hash
-// - seluruh data paket disimpan menggunakan Hash Table dengan key = ID Paket
-// - pengguna dapat mencari detail paket dengan cepat hanya dengan memasukkan
-//   ID Paket
-// metode hash : chaining (key % TABLE_SIZE)
-// =====================================================================
-
-class HashTable {
-private:
-    vector<list<Paket>> table;
-
-    int hashFunction(int key) {
-        return key % TABLE_SIZE;
-    }
-
-public:
-    HashTable() {
-        table.resize(TABLE_SIZE);
-    }
-
-    void insert(Paket p) {
-        int index = hashFunction(p.id);
-
-        table[index].push_back(p);
-    }
-
-    bool search(int key, Paket &hasil, int &bucket) {
-        bucket = hashFunction(key);
-
-        for (Paket p : table[bucket]) {
-            if (p.id == key) {
-                hasil = p;
-                return true;
-            }
-        }
-
-        return false;
-    }
-};
-
-// fitur 4 Manajemen Daftar Pengiriman & Riwayat Transaksi
-
-class HashTransaksi {
-private:
-    vector<list<Transaksi>> table;
-
-    int hashFunction(int key) {
-        return key % TABLE_SIZE;
-    }
-
-public:
-    HashTransaksi() {
-        table.resize(TABLE_SIZE);
-    }
-
-    void insert(Transaksi t) {
-        int index = hashFunction(t.id);
-
-        table[index].push_back(t);
-    }
-
-    bool search(int key, Transaksi &hasil) {
-        int index = hashFunction(key);
-
-        for (Transaksi t : table[index]) {
-            if (t.id == key) {
-                hasil = t;
-                return true;
-            }
-        }
-
-        return false;
-    }
-};
-
-// fitur 5 GRAPH : jaringan cabang / kota (titik 0 sampai 9), dipakai oleh
-
-class Graph {
-private:
-    int V;
-    vector<vector<int>> adjMatrix;
-    vector<Edge> edges;
-
-    void dfsUntil(int currentVertex, vector<bool>& visited) {
-        visited[currentVertex] = true;
-        cout << currentVertex;
-
-        for (int i = 0; i < V; i++) {
-            if (adjMatrix[currentVertex][i] != 0 && !visited[i]) {
-                cout << " -> ";
-                dfsUntil(i, visited);
-            }
-        }
-    }
-
-public:
-    Graph(int jumlahVertex) {
-        V = jumlahVertex;
-        adjMatrix.resize(V, vector<int>(V, 0));
-    }
-
-    void addEdge(int u, int v, int weight) {
-        adjMatrix[u][v] = weight;
-        adjMatrix[v][u] = weight;
-        edges.push_back({u, v, weight});
-    }
-
-    // ---------- FITUR 5 (WAJIB) : Simulasi Penelusuran Jaringan Cabang ----------
-    // Materi : Traversal Graf (BFS & DFS)
-    // menampilkan urutan kunjungan ke seluruh cabang / kota yang terhubung
-    // mulai dari Gudang Pusat (titik 0)
-    // BFS : penelusuran berdasarkan jangkauan terdekat (pakai queue)
-    void bfs(int startVertex) {
-        vector<bool> visited(V, false);
-        queue<int> titikVisit;
-
-        visited[startVertex] = true;
-        titikVisit.push(startVertex);
-
-        bool pertama = true;
-
-        while (!titikVisit.empty()) {
-            int currentVertex = titikVisit.front();
-            titikVisit.pop();
-
-            if (!pertama) {
-                cout << " -> ";
-            }
-            cout << currentVertex;
-            pertama = false;
-
-            for (int i = 0; i < V; i++) {
-                if (adjMatrix[currentVertex][i] != 0 && !visited[i]) {
-                    visited[i] = true;
-                    titikVisit.push(i);
-                }
-            }
-        }
-        cout << endl;
-    }
-
-    // ---------- FITUR 5 (lanjutan) : Traversal Graf (DFS) ----------
-    // DFS : penelusuran jalur mendalam (pakai rekursi, lihat dfsUntil)
-    void dfs(int startVertex) {
-        vector<bool> visited(V, false);
-        dfsUntil(startVertex, visited);
-        cout << endl;
-    }
-};
-
-// =====================================================================
 // FITUR 3 (WAJIB) : Pencarian Paket Berdasarkan Nama Barang / Kategori
 // Materi : Searching
 // - pengguna dapat mencari paket berdasarkan nama barang / kategori
@@ -374,33 +486,6 @@ int batasAtas(Paket data[], int n, int target) {
 
     return low;
 }
-
-void menuSorting(Paket daftar[], int n) {
-    Paket urut[MAX];
-
-    cout << "=== Urutkan Daftar Paket ===" << endl;
-    cout << "1. Kategori (A-Z), lalu biaya termurah" << endl;
-    cout << "2. Biaya termurah ke termahal" << endl;
-    cout << "3. Biaya termahal ke termurah" << endl;
-
-    int pilihan = inputAngka("Pilih : ");
-
-    if (pilihan < 1 || pilihan > 3) {
-        cout << "Pilihan tidak valid !" << endl;
-        return;
-    }
-
-    for (int i = 0; i < n; i++) {
-        urut[i] = daftar[i];
-    }
-
-    mergeSort(urut, 0, n - 1, pilihan);
-
-    cout << endl;
-    cetakHeader();
-    for (int i = 0; i < n; i++) {
-        cetakPaket(urut[i]);
-    }
 
 // =====================================================================
 // MENU : fungsi-fungsi yang dipanggil dari main()
@@ -513,10 +598,14 @@ void menuCariNama(Paket daftar[], int n) {
         cout << "Pilihan tidak valid !" << endl;
     }
 }
-}
 
-// lanjutan fitur 4 
-
+// ---------- FITUR 4 (WAJIB) : Manajemen Daftar Pengiriman & Riwayat Transaksi ----------
+// Materi : Array & Hash
+// - array manifest[] menyimpan ID paket yang dimuat kurir
+// - pengguna dapat memilih paket untuk dimasukkan ke muatan, menghapus paket
+//   dari muatan, memproses pengiriman, dan melihat riwayat berdasarkan ID
+//   Transaksi
+// tampil muatan kurir (manifest)
 void tampilManifest(HashTable &ht, int manifest[], int jumlahManifest) {
     if (jumlahManifest == 0) {
         cout << "Muatan kurir masih kosong." << endl;
@@ -612,7 +701,7 @@ void lihatRiwayat(HashTransaksi &hashTrx) {
     cout << "Total        : " << formatRupiah(trx.total) << endl;
 }
 
-// menu fitur 4 : tambah / hapus paket muatan, proses pengiriman, riwayat
+// menu FITUR 4 : tambah / hapus paket muatan, proses pengiriman, riwayat
 void menuManifest(HashTable &ht, HashTransaksi &hashTrx, Graph &graph,
                   int manifest[], int &jumlahManifest, int &idTransaksi) {
     int pilihan;
@@ -693,6 +782,26 @@ void menuManifest(HashTable &ht, HashTransaksi &hashTrx, Graph &graph,
     } while (pilihan != 0);
 }
 
+// menu FITUR 6 : rute terpendek & ongkos kirim dari Gudang Pusat (titik 0)
+void menuRuteTerpendek(Graph &graph) {
+    int tujuan = inputAngka("Kota tujuan (1-9) : ");
+
+    if (tujuan < 1 || tujuan >= JUMLAH_KOTA) {
+        cout << "Tujuan tidak valid !" << endl;
+        return;
+    }
+
+    vector<int> distance, parent;
+    graph.dijkstra(0, distance, parent);
+
+    cout << "\nRute terpendek : ";
+    graph.printRute(parent, tujuan);
+    cout << endl;
+    cout << "Jarak          : " << distance[tujuan] << " km" << endl;
+    cout << "Ongkos kirim   : " << distance[tujuan] << " km x "
+         << formatRupiah(TARIF) << " = "
+         << formatRupiah(distance[tujuan] * TARIF) << endl;
+}
 
 int main() {
     system("cls");

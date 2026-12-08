@@ -249,6 +249,118 @@ void menuSorting(Paket daftar[], int n) {
     for (int i = 0; i < n; i++) {
         cetakPaket(urut[i]);
     }
+
+// =====================================================================
+// MENU : fungsi-fungsi yang dipanggil dari main()
+// =====================================================================
+
+// menu FITUR 1 : sorting
+void menuSorting(Paket daftar[], int n) {
+    Paket urut[MAX];
+
+    cout << "=== Urutkan Daftar Paket ===" << endl;
+    cout << "1. Kategori (A-Z), lalu biaya termurah" << endl;
+    cout << "2. Biaya termurah ke termahal" << endl;
+    cout << "3. Biaya termahal ke termurah" << endl;
+
+    int pilihan = inputAngka("Pilih : ");
+
+    if (pilihan < 1 || pilihan > 3) {
+        cout << "Pilihan tidak valid !" << endl;
+        return;
+    }
+
+    for (int i = 0; i < n; i++) {
+        urut[i] = daftar[i];
+    }
+
+    mergeSort(urut, 0, n - 1, pilihan);
+
+    cout << endl;
+    cetakHeader();
+    for (int i = 0; i < n; i++) {
+        cetakPaket(urut[i]);
+    }
+}
+
+// menu FITUR 2 : cari paket berdasarkan ID (hash)
+void menuCariID(HashTable &ht) {
+    int id = inputAngka("Masukkan ID Paket : ");
+    Paket hasil;
+    int bucket;
+
+    if (ht.search(id, hasil, bucket)) {
+        cout << "Data ditemukan pada bucket " << bucket << endl;
+        cetakHeader();
+        cetakPaket(hasil);
+    } else {
+        cout << "Paket dengan ID " << id << " tidak ditemukan !" << endl;
+    }
+}
+
+// menu FITUR 3 : cari paket berdasarkan nama / kategori / rentang biaya
+void menuCariNama(Paket daftar[], int n) {
+    cout << "=== Cari Paket ===" << endl;
+    cout << "1. Nama barang / kategori (Linear Search)" << endl;
+    cout << "2. Rentang biaya (Binary Search)" << endl;
+
+    int pilihan = inputAngka("Pilih : ");
+
+    if (pilihan == 1) {
+        string kataKunci;
+
+        cout << "Masukkan kata kunci : ";
+        getline(cin, kataKunci);
+        kataKunci = keHurufKecil(kataKunci);
+
+        bool ditemukan = false;
+
+        for (int i = 0; i < n; i++) {
+            string nama = keHurufKecil(daftar[i].nama);
+            string kategori = keHurufKecil(daftar[i].kategori);
+
+            if (nama.find(kataKunci) != string::npos ||
+                kategori.find(kataKunci) != string::npos) {
+                if (!ditemukan) {
+                    cout << endl;
+                    cetakHeader();
+                }
+                cetakPaket(daftar[i]);
+                ditemukan = true;
+            }
+        }
+
+        if (!ditemukan) {
+            cout << "Data tidak ditemukan !" << endl;
+        }
+    } else if (pilihan == 2) {
+        int minimum = inputAngka("Biaya minimum : ");
+        int maksimum = inputAngka("Biaya maksimum : ");
+
+        // binary search butuh data terurut
+        Paket urut[MAX];
+
+        for (int i = 0; i < n; i++) {
+            urut[i] = daftar[i];
+        }
+        mergeSort(urut, 0, n - 1, 2);
+
+        int awal = batasBawah(urut, n, minimum);
+        int akhir = batasAtas(urut, n, maksimum);
+
+        if (awal >= akhir) {
+            cout << "Tidak ada paket pada rentang tersebut !" << endl;
+        } else {
+            cout << endl;
+            cetakHeader();
+            for (int i = awal; i < akhir; i++) {
+                cetakPaket(urut[i]);
+            }
+        }
+    } else {
+        cout << "Pilihan tidak valid !" << endl;
+    }
+}
 }
 
 
